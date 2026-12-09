@@ -1,0 +1,11 @@
+node_modules
+dist
+.env
+.env.*
+!.env.example
+entrada/
+*.xlsx
+*.xls
+*.csv
+src/data/dados.json
+.vercel
