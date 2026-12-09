@@ -1,25 +1,31 @@
 # Painel Executivo de Monitoramento das Avaliações no EXPRESSO
 
-Capa com 6 canais (Vapt Vupt, Balcão, Portal Web, Web logado, App, WhatsApp), painel completo por canal
-(filtros, indicadores, gráficos, pontos de melhoria/destaque, desempenho por unidade/serviço, registros
-diários, comentários com sentimento), comparativo entre canais e página "Entenda o NPS".
+Painel público com os indicadores de avaliação de 6 canais: **Vapt Vupt, Balcão, Portal Web, Web (ambiente logado), App e WhatsApp**
+(NPS, notas, critérios, comentários, volume e taxa de avaliação, comparativo entre canais, exportações em Excel/HTML/PDF).
 
-## Atualizar os dados
-1. Coloque as planilhas do mês em `entrada/` (mesmos formatos de novembro/2026). O nome do arquivo
-   identifica o canal: `Bruto - Vapt Vupt…`, `Bruto - Balcão…`, `Bruto - Canais Digitais…`,
-   `Bruto - Portal Web…` (avaliações) e `Vapt Vupt - atendimentos…`, `Balcão - atendimentos…`,
-   `Canais digitais - atendimentos…`, `Portal Web - acessos…` (volumes).
-   Opcional: planilha com a aba "relatório de Serviços" (ID, nome, órgão) para preencher os órgãos.
-2. `npm run dados` — período e canal são detectados automaticamente; o histórico é ACRESCENTADO
-   (nada é substituído nem duplicado) e a validação é impressa no terminal.
-3. `npm run build` (ou `npm run dev` para testar).
+Stack: React + Vite · Supabase (dados, regras e Edge Function) · Vercel (publicação).
 
-## Regras aplicadas (prompt de tratamento)
-- Vapt Vupt/Balcão: linhas sem unidade são descartadas; nome da unidade vem do relatório de atendimentos;
-  só contam linhas com nota (J = atendimento, U = serviço); critérios marcados com "X"; coluna T ignorada.
-- Canais Digitais: canal pela coluna AJ (WEB e Web agrupados; sem canal descartado); linhas sem nota na
-  pergunta 2 (coluna W) não contam como avaliação.
-- Comentário válido = qualquer texto não vazio. Sentimento pelo significado do texto; a nota (9–10 positivo,
-  7–8 neutro, 0–6 negativo) só desempata (`scripts/sentimento.mjs`).
-- NPS = % promotores (9–10) − % detratores (0–6); zonas: <50 Em Aperfeiçoamento, 50–74,99 Qualidade, ≥75 Excelência.
-- Taxa de avaliação = avaliações válidas ÷ atendimentos/acessos, só para meses completos dentro do período.
+## Atualizar os dados (periodicamente)
+1. Abra o painel em **Configurações** e entre com um e-mail autorizado e a senha comum.
+   (No primeiro acesso do administrador: **Primeiro acesso** → defina a senha.)
+2. Em **Enviar planilhas**, selecione os `.xlsx` do período. O nome do arquivo identifica o tipo:
+   `Bruto - Vapt Vupt…`, `Bruto - Balcão…`, `Bruto - Canais Digitais…`, `Bruto - Portal Web…` (avaliações);
+   `Vapt Vupt - atendimentos…`, `Balcão - atendimentos…`, `Canais digitais - atendimentos…`, `Portal Web - acessos…` (volumes);
+   e, opcionalmente, a planilha **relatório de Serviços** (órgão de cada serviço).
+3. Clique em **Tratar planilhas**, confira o relatório (avisos com `!` ou `⚠`) e clique em **Gravar no painel**.
+
+Canal e mês são detectados automaticamente. A gravação **só acrescenta**: reenviar um arquivo não duplica nada e o histórico é preservado.
+
+## Desenvolvimento
+```
+npm install
+npm run dev        # http://localhost:5173
+npm run build
+npm run testar     # trata as planilhas da pasta entrada/ (fora do Git) e mostra os totais
+```
+
+A URL e a chave pública (anon) do Supabase estão em `src/lib/config.js` (ou `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`).
+Detalhes de arquitetura e regras do projeto: `CLAUDE.md`.
+
+## Privacidade
+Este repositório é público. Planilhas, comentários e dados de cidadãos **nunca** vão para o Git; ficam apenas no Supabase.

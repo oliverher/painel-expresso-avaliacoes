@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "dados": "node scripts/processar.mjs entrada"
+    "testar": "node scripts/testar-importacao.mjs"
   },
   "dependencies": {
     "@fontsource/inter": "^5.0.0",

@@ -9,6 +9,7 @@ export const PAGES = [
   { href: '#/canal/whatsapp', title: 'WhatsApp', desc: 'Assistente virtual e suporte.' },
   { href: '#/comparativo', title: 'Comparativo', desc: 'Todos os canais lado a lado.' },
   { href: '#/nps', title: 'Entenda o NPS', desc: 'Como o indicador é calculado.' },
+  { href: '#/configuracoes', title: 'Configurações', desc: 'Envio de planilhas e administração.' },
 ];
 
 // '#/canal/vaptvupt/comentarios' -> índice da página '#/canal/vaptvupt'

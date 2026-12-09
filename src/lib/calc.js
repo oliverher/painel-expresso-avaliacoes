@@ -1,6 +1,5 @@
-import D from '../data/dados.json';
-
-export { D };
+// Dados carregados do Supabase por store.js (definirDados). Objeto mutável: os componentes sempre leem o estado atual.
+export const D = { unidades: { vaptvupt: [], balcao: [] }, servicos: [], criterios: [], periodos: [], volumes: [], portal: [], avaliacoes: [], geradoEm: null };
 
 // ---------- canais ----------
 export const CANAIS = [
@@ -15,10 +14,15 @@ export const canalPorId = (id) => CANAIS.find((c) => c.id === id);
 export const NIVEL = { atendimento: 'Atendimento', servico: 'Execução do serviço', canal: 'Canal' };
 
 // ---------- índices ----------
-const ROWS = {};
-for (const r of D.avaliacoes) (ROWS[r.c] ||= []).push(r);
+export const ROWS = {};
 const VOL = {};
-for (const v of D.volumes) (VOL[v.canal] ||= []).push(v);
+export function definirDados(novo) {
+  Object.assign(D, novo);
+  for (const k of Object.keys(ROWS)) delete ROWS[k];
+  for (const k of Object.keys(VOL)) delete VOL[k];
+  for (const r of D.avaliacoes) (ROWS[r.c] ||= []).push(r);
+  for (const v of D.volumes) (VOL[v.canal] ||= []).push(v);
+}
 export const SEM_ORGAO = 'Órgão não informado';
 export const orgaoDe = (s) => (s >= 0 && D.servicos[s]?.orgao) || SEM_ORGAO;
 export const nomeUnidade = (canal, u) => (u >= 0 ? D.unidades[canal]?.[u] : null);

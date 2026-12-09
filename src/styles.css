@@ -219,3 +219,15 @@ a.pager-btn:hover { border-color: var(--verde); background: var(--verde-soft); }
   .card, .kpi, .tabela-wrap { break-inside: avoid; }
   .wrap { max-width: none; padding: 0 12px; }
 }
+
+/* ---- Configurações ---- */
+.cfg-form { display: grid; gap: 14px; max-width: 760px; }
+.cfg-form label { display: grid; gap: 6px; font-weight: 600; }
+.cfg-form input[type='email'], .cfg-form input[type='password'], .cfg-form input[type='file'] {
+  font: inherit; padding: 10px 12px; border: 1.5px solid #8a9a93; border-radius: 8px; background: #fff; min-height: 44px;
+}
+.cfg-check { display: flex !important; align-items: center; gap: 8px; }
+.cfg-acoes { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.cfg-lista { margin: 0; padding-left: 20px; }
+.cfg-log { background: #0f2f63; color: #eaf1ff; padding: 14px; border-radius: 10px; max-height: 420px; overflow: auto; white-space: pre-wrap; font-size: 0.85rem; }
+.estado-ok { background: #e8f5ee; border: 1px solid #00663a; color: #0b3d27; padding: 12px 14px; border-radius: 10px; }

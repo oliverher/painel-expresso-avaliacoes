@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { carregarComentarios } from '../lib/store.js';
 import { ResponsiveContainer, ComposedChart, BarChart, Bar, Line, XAxis, YAxis, Tooltip, CartesianGrid, Legend, Cell, PieChart, Pie } from 'recharts';
 import {
   D, canalPorId, intervalo, opcoes, visaoCanal, diario, distribuicaoNotas, criterios, ranking, zona,
@@ -205,12 +206,19 @@ function Comentarios({ cfg, vis }) {
   const [sent, setSent] = useState('');
   const [q, setQ] = useState('');
   const [pag, setPag] = useState(1);
-  const todos = useMemo(() => vis.rows.filter((r) => r.t).sort((a, b) => b.d.localeCompare(a.d)), [vis]);
+  const [pronto, setPronto] = useState(false);
+  const [erro, setErro] = useState('');
+  useEffect(() => {
+    carregarComentarios(cfg.id).then(() => setPronto(true), (e) => setErro(e.message));
+  }, [cfg.id]);
+  const todos = useMemo(() => vis.rows.filter((r) => r.t).sort((a, b) => b.d.localeCompare(a.d)), [vis, pronto]);
   const cont = { p: 0, u: 0, n: 0 };
   for (const r of todos) cont[r.m]++;
   const nq = q.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-  const lista = todos.filter((r) => (!sent || r.m === sent) && (!nq || r.t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().includes(nq)));
+  const lista = todos.filter((r) => (!sent || r.m === sent) && (!nq || (r.tx ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().includes(nq)));
   const vistos = lista.slice(0, pag * 50);
+  if (erro) return <Estado tipo="erro">Não foi possível carregar os comentários: {erro}</Estado>;
+  if (!pronto) return <Estado tipo="vazio">Carregando os comentários…</Estado>;
   return (
     <>
       <Section titulo="Comentários dos cidadãos" intro={`Todo registro não vazio é um comentário válido. O sentimento vem do significado do texto; a nota só desempata quando o texto não permite concluir. Total: ${fmtN(todos.length)} comentários no recorte.`}>
@@ -242,7 +250,7 @@ function Comentarios({ cfg, vis }) {
                   {r.a != null && <span>{cfg.nota1}: <strong>{r.a}</strong></span>}
                   {r.b != null && <span>{cfg.nota2}: <strong>{r.b}</strong></span>}
                 </div>
-                <p>{r.t}</p>
+                <p>{r.tx}</p>
               </li>
             ))}
           </ul>
@@ -278,12 +286,12 @@ export default function Canal({ id, aba, filtros, setFiltros }) {
       <div className="wrap">
         <h1 className="t">{cfg.nome}</h1>
         <p className="intro">Este canal ainda não tem dados carregados.</p>
-        <Estado tipo="vazio">Coloque as planilhas do canal na pasta <code>entrada</code> e execute <code>npm run dados</code>.</Estado>
+        <Estado tipo="vazio">Envie as planilhas do canal em <a href="#/configuracoes">Configurações</a> para carregar os indicadores.</Estado>
       </div>
     );
   }
 
-  const linhasComent = vis.rows.filter((r) => r.t).map((r) => ({
+  const montarComent = () => vis.rows.filter((r) => r.t).map((r) => ({
     Data: fmtData(r.d),
     Unidade: r.u >= 0 ? nomeUnidade(id, r.u) : '',
     Serviço: r.s >= 0 ? nomeServico(r.s) : '',
@@ -291,7 +299,7 @@ export default function Canal({ id, aba, filtros, setFiltros }) {
     [`Nota ${cfg.nota1}`]: r.a,
     ...(cfg.nota2 ? { [`Nota ${cfg.nota2}`]: r.b } : {}),
     Sentimento: SENT[r.m],
-    Comentário: r.t,
+    Comentário: r.tx ?? '',
   }));
   const linhasDia = dia.map((o) => ({
     Data: fmtData(o.d),
@@ -329,7 +337,9 @@ export default function Canal({ id, aba, filtros, setFiltros }) {
     ...(cfg.nota2 ? [{ Indicador: `Nota média ${cfg.nota2}`, Valor: s.mediaB != null ? +s.mediaB.toFixed(2) : null }] : []),
     { Indicador: 'Comentários', Valor: s.comentarios },
   ];
-  const baixarExcel = () =>
+  const baixarExcel = async () => {
+    await carregarComentarios(id);
+    const linhasComent = montarComent();
     exportarExcel(`${cfg.nome}-${aplicado.ini}-a-${aplicado.fim}`, [
       { nome: 'Resumo', linhas: resumoLinhas },
       { nome: 'Diário', linhas: linhasDia },
@@ -337,6 +347,7 @@ export default function Canal({ id, aba, filtros, setFiltros }) {
       { nome: 'Critérios', linhas: linhasCrit },
       { nome: 'Comentários', linhas: linhasComent },
     ]);
+  };
 
   const colsRank = [
     { k: 'nome', label: cfg.unidade ? 'Unidade' : 'Serviço' },
@@ -367,7 +378,7 @@ export default function Canal({ id, aba, filtros, setFiltros }) {
         <h1 className="t">{cfg.nome}: monitoramento das avaliações</h1>
         <p className="intro">
           {cfg.desc}. Indicadores de volume, avaliações, NPS, pontos de melhoria e destaque e comentários dos cidadãos.
-          Fonte: planilhas do canal ({periodoTxt || 'sem período'}); dados processados em {new Date(D.geradoEm).toLocaleDateString('pt-BR')}.
+          Fonte: planilhas do canal ({periodoTxt || 'sem período'}); dados atualizados em {D.geradoEm ? new Date(D.geradoEm).toLocaleDateString('pt-BR') : '—'}.
         </p>
       </div>
 
