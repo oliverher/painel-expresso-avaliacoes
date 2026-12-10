@@ -102,6 +102,13 @@ export function filtrar(canal, f) {
 }
 
 export function volume(canal, f) {
+  // com atendimento por dia gravado, o volume é a soma dos dias do período (não exige mês completo)
+  const dd = atendimentosDia(canal, f);
+  if (dd.size) {
+    let total = 0;
+    for (const n of dd.values()) total += n;
+    return { total, meses: [], dias: dd.size, diario: true, mapa: dd };
+  }
   const orgao = f.o ?? '';
   const cobertos = D.periodos.filter((p) => p.canal === canal && f.ini <= p.ini && f.fim >= p.fim).map((p) => p.mes);
   let total = 0;
@@ -239,15 +246,25 @@ export function ranking(canal, rows, f, chave) {
     grupos.get(k).push(r);
   }
   const vol = new Map();
-  const cobertos = volume(canal, f).meses;
-  for (const v of VOL[canal] ?? []) {
-    if (!cobertos.includes(v.mes)) continue;
-    vol.set(v[chave], (vol.get(v[chave]) ?? 0) + (v.n ?? 0));
+  const volG = volume(canal, f);
+  const cobertos = volG.meses;
+  const diasServ = new Set(); // "serviço|dia" com atendimento gravado
+  if (volG.diario && chave === 's') {
+    for (const v of D.volDia ?? []) {
+      if (v.canal !== canal || v.d < f.ini || v.d > f.fim) continue;
+      vol.set(v.s, (vol.get(v.s) ?? 0) + v.n);
+      diasServ.add(v.s + '|' + v.d);
+    }
+  } else {
+    for (const v of VOL[canal] ?? []) {
+      if (!cobertos.includes(v.mes)) continue;
+      vol.set(v[chave], (vol.get(v[chave]) ?? 0) + (v.n ?? 0));
+    }
   }
   const nome = chave === 'u' ? (k) => nomeUnidade(canal, k) : nomeServico;
   return [...grupos.entries()].map(([k, rs]) => {
     const s = resumo(rs);
-    const cob = rs.filter((r) => cobertos.includes(r.d.slice(0, 7)) && r.v).length;
+    const cob = rs.filter((r) => (volG.diario && chave === 's' ? diasServ.has(r.s + '|' + r.d) : cobertos.includes(r.d.slice(0, 7))) && r.v).length;
     const v = vol.get(k) ?? null;
     return {
       nome: nome(k),
@@ -269,7 +286,7 @@ export function visaoCanal(canal, f) {
   const rows = filtrar(canal, f);
   const s = resumo(rows);
   const vol = volume(canal, f);
-  const cob = rows.filter((r) => vol.meses.includes(r.d.slice(0, 7)) && r.v).length;
+  const cob = rows.filter((r) => (vol.diario ? vol.mapa.has(r.d) : vol.meses.includes(r.d.slice(0, 7))) && r.v).length;
   return { rows, s, vol, taxa: vol.total ? (cob / vol.total) * 100 : null };
 }
 

@@ -434,11 +434,11 @@ export default function Canal({ id, aba, filtros, setFiltros }) {
         </Section>
       ) : (
         <>
-          <Section titulo="Indicadores do período" intro={`Resumo do recorte selecionado, com a regra de cálculo sob cada indicador. ${vis.vol.meses.length ? '' : 'O volume e a taxa só aparecem quando o período cobre um mês completo.'}`} id="kpis">
+          <Section titulo="Indicadores do período" intro={`Resumo do recorte selecionado, com a regra de cálculo sob cada indicador. ${vis.vol.meses.length || vis.vol.diario ? '' : 'O volume e a taxa só aparecem quando o período cobre um mês completo.'}`} id="kpis">
             <div className="kpis">
-              <Kpi rotulo={cfg.volume} valor={fmtN(vis.vol.total)} explica={vis.vol.total != null ? `Total do relatório do canal nos meses completos do período (${vis.vol.meses.map(nomeMes).join(', ')}).` : 'Sem volume: o período não cobre um mês completo.'} />
+              <Kpi rotulo={cfg.volume} valor={fmtN(vis.vol.total)} explica={vis.vol.diario ? `Soma do atendimento diário do canal no período selecionado (${vis.vol.dias} ${vis.vol.dias === 1 ? 'dia' : 'dias'}).` : vis.vol.total != null ? `Total do relatório do canal nos meses completos do período (${vis.vol.meses.map(nomeMes).join(', ')}).` : 'Sem volume: o período não cobre um mês completo.'} />
               <Kpi rotulo="Avaliações válidas" valor={fmtN(s.validas)} explica={REGRA_VALIDAS[id]} />
-              <Kpi rotulo="Taxa de avaliação" valor={fmtTaxa(vis.taxa)} explica={`Avaliações válidas ÷ ${cfg.volume.toLowerCase()} nos meses completos do período.`} />
+              <Kpi rotulo="Taxa de avaliação" valor={fmtTaxa(vis.taxa)} explica={`Avaliações válidas ÷ ${cfg.volume.toLowerCase()} ${vis.vol.diario ? 'nos dias do período com atendimento registrado.' : 'nos meses completos do período.'}`} />
               <Kpi
                 rotulo="NPS geral"
                 valor={fmt1(s.npsG.nps)}
