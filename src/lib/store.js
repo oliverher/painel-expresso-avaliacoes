@@ -32,6 +32,7 @@ export async function carregarDados() {
     ...(s != null ? { s: sIdx.get(s) } : {}),
     n: Number(n),
   }));
+  const volDia = (meta.volumes_dia ?? []).map(([canal, d, s, n]) => ({ canal, d, s: sIdx.get(s) ?? -1, n: Number(n) }));
   const meses = new Map();
   for (const [mes, h, dia, q] of meta.portal) {
     if (!meses.has(mes)) meses.set(mes, new Map());
@@ -58,7 +59,7 @@ export async function carregarDados() {
       });
     }
   });
-  definirDados({ unidades, servicos, criterios, periodos, volumes, portal, avaliacoes, geradoEm: meta.atualizado_em });
+  definirDados({ unidades, servicos, criterios, periodos, volumes, volDia, portal, avaliacoes, geradoEm: meta.atualizado_em });
 }
 
 // Texto dos comentários (carregado quando a pessoa abre a aba Comentários ou exporta).

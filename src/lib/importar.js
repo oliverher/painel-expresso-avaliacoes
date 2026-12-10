@@ -140,6 +140,7 @@ export async function processar(arquivos, ctx, progresso = () => {}) {
   const criterios = new Map();
   const periodos = new Map();
   const volumes = [];
+  const volumesDia = [];
   const portal = [];
   const avaliacoes = [];
   const vistos = new Set();
@@ -207,6 +208,11 @@ export async function processar(arquivos, ctx, progresso = () => {}) {
         aviso(`! ${a.nome}: período não identificado — arquivo não importado`);
         continue;
       }
+      // o volume é guardado por mês (e por dia): um arquivo que cruza meses não pode ser repartido
+      if (per.ini.slice(0, 7) !== per.fim.slice(0, 7)) {
+        aviso(`! ${a.nome}: cobre mais de um mês (${per.ini} a ${per.fim}) — arquivo não importado. Exporte um mês (ou um dia) por vez.`);
+        continue;
+      }
       if (canalBase === 'portal') {
         const mes = periodo('portal', per.ini, per.fim);
         let total = 0;
@@ -236,10 +242,11 @@ export async function processar(arquivos, ctx, progresso = () => {}) {
             const v = num(r[col[c]]);
             if (v == null) continue;
             volumes.push({ canal: c, mes, ini: per.ini, fim: per.fim, unidade: null, servico: k, quantidade: v, extra: {} });
+            if (per.ini === per.fim) volumesDia.push({ canal: c, dia: per.ini, servico: k, quantidade: v });
             n++;
           }
         }
-        aviso(`✓ ${a.nome} → App, Web e WhatsApp ${mes}: ${n} linhas serviço × canal`);
+        aviso(`✓ ${a.nome} → App, Web e WhatsApp ${per.ini === per.fim ? per.ini : `${per.ini} a ${per.fim}`}: ${n} linhas serviço × canal${per.ini === per.fim ? ' (atendimento do dia)' : ' (sem divisão por dia: envie um arquivo por dia para ver o atendimento diário)'}`);
       } else {
         const mes = periodo(canalBase, per.ini, per.fim);
         const h = L.findIndex((r) => r[0] === 'Unidade' && /Senhas Emitidas/i.test(r[1] ?? ''));
@@ -381,6 +388,7 @@ export async function processar(arquivos, ctx, progresso = () => {}) {
       criterios: [...criterios.values()].filter(ok),
       periodos: [...periodos.values()].filter(ok),
       volumes: volumes.filter(ok),
+      volumes_dia: volumesDia.filter(ok),
       portal: !so || so.has('portal') ? portal : [],
       avaliacoes: avaliacoes.filter(ok),
     },

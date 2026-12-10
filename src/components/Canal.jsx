@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { carregarComentarios } from '../lib/store.js';
 import { ResponsiveContainer, ComposedChart, BarChart, Bar, Line, XAxis, YAxis, Tooltip, CartesianGrid, Legend, Cell, PieChart, Pie } from 'recharts';
 import {
-  D, canalPorId, intervalo, opcoes, visaoCanal, diario, distribuicaoNotas, criterios, ranking, zona,
+  D, canalPorId, intervalo, opcoes, visaoCanal, diario, atendimentosDia, distribuicaoNotas, criterios, ranking, zona,
   fmtData, fmtN, fmt1, fmt2, fmtPct, fmtTaxa, somaDias, nomeMes, nomeUnidade, nomeServico, orgaoDe, temDados, NIVEL, SENT,
 } from '../lib/calc.js';
 import { exportarExcel, exportarHtml, imprimir } from '../lib/export.js';
@@ -272,7 +272,10 @@ export default function Canal({ id, aba, filtros, setFiltros }) {
   const aplicado = filtros[id] ?? padrao;
   const aplicar = (f) => setFiltros((x) => ({ ...x, [id]: f }));
   const vis = useMemo(() => visaoCanal(id, aplicado), [id, aplicado]);
-  const dia = useMemo(() => diario(vis.rows), [vis]);
+  const atend = useMemo(() => atendimentosDia(id, aplicado), [id, aplicado]);
+  const temAtend = atend.size > 0;
+  const totalAtend = useMemo(() => [...atend.values()].reduce((a, b) => a + b, 0), [atend]);
+  const dia = useMemo(() => diario(vis.rows, atend), [vis, atend]);
   const dist = useMemo(() => distribuicaoNotas(vis.rows), [vis]);
   const crit = useMemo(() => criterios(vis.rows), [vis]);
   const rank = useMemo(() => (cfg.unidade ? ranking(id, vis.rows, aplicado, 'u') : cfg.servicos ? ranking(id, vis.rows, aplicado, 's') : []), [id, vis, aplicado, cfg]);
@@ -303,6 +306,7 @@ export default function Canal({ id, aba, filtros, setFiltros }) {
   }));
   const linhasDia = dia.map((o) => ({
     Data: fmtData(o.d),
+    ...(temAtend ? { Atendimentos: o.at, 'Taxa de avaliação (%)': o.taxa != null ? +o.taxa.toFixed(2) : null } : {}),
     'Avaliações válidas': o.n,
     [`Nota média ${cfg.nota1}`]: o.mediaA != null ? +o.mediaA.toFixed(2) : null,
     ...(cfg.nota2 ? { [`Nota média ${cfg.nota2}`]: o.mediaB != null ? +o.mediaB.toFixed(2) : null } : {}),
@@ -362,6 +366,7 @@ export default function Canal({ id, aba, filtros, setFiltros }) {
   ];
   const colsDia = [
     { k: 'd', label: 'Data', fmt: fmtData },
+    ...(temAtend ? [{ k: 'at', label: 'Atendimentos', num: true, fmt: fmtN }, { k: 'taxa', label: 'Taxa de avaliação', num: true, fmt: fmtTaxa }] : []),
     { k: 'n', label: 'Avaliações válidas', num: true, fmt: fmtN },
     { k: 'mediaA', label: `Nota ${cfg.nota1}`, num: true, fmt: fmt2 },
     ...(cfg.nota2 ? [{ k: 'mediaB', label: `Nota ${cfg.nota2}`, num: true, fmt: fmt2 }] : []),
@@ -404,7 +409,7 @@ export default function Canal({ id, aba, filtros, setFiltros }) {
       ) : sub === 'comentarios' ? (
         <Comentarios cfg={cfg} vis={vis} />
       ) : sub === 'diario' ? (
-        <Section titulo="Registros diários" intro="Uma linha por dia com avaliações válidas, notas médias, faixas de nota, NPS e comentários. Clique no título da coluna para ordenar.">
+        <Section titulo="Registros diários" intro="Uma linha por dia com atendimentos (quando há planilha do dia), avaliações válidas, notas médias, faixas de nota, NPS e comentários. Clique no título da coluna para ordenar.">
           <DataTable
             caption={`Registros diários — ${cfg.nome}`}
             cols={colsDia}
@@ -413,6 +418,8 @@ export default function Canal({ id, aba, filtros, setFiltros }) {
             rodape={
               <tr>
                 <th scope="row">Total do período</th>
+                {temAtend && <td className="num">{fmtN(totalAtend)}</td>}
+                {temAtend && <td className="num">{totalAtend ? fmtTaxa((s.validas / totalAtend) * 100) : '—'}</td>}
                 <td className="num">{fmtN(s.validas)}</td>
                 <td className="num">{fmt2(s.mediaA)}</td>
                 {cfg.nota2 && <td className="num">{fmt2(s.mediaB)}</td>}

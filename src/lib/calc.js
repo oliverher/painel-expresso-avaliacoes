@@ -1,5 +1,5 @@
 // Dados carregados do Supabase por store.js (definirDados). Objeto mutável: os componentes sempre leem o estado atual.
-export const D = { unidades: { vaptvupt: [], balcao: [] }, servicos: [], criterios: [], periodos: [], volumes: [], portal: [], avaliacoes: [], geradoEm: null };
+export const D = { unidades: { vaptvupt: [], balcao: [] }, servicos: [], criterios: [], periodos: [], volumes: [], volDia: [], portal: [], avaliacoes: [], geradoEm: null };
 
 // ---------- canais ----------
 export const CANAIS = [
@@ -115,6 +115,20 @@ export function volume(canal, f) {
   return { total: achou ? total : null, meses: cobertos };
 }
 
+// atendimentos por dia (só canais por serviço), com os mesmos filtros de período, serviço e órgão
+export function atendimentosDia(canal, f) {
+  const out = new Map();
+  if (!canalPorId(canal)?.servicos) return out;
+  const orgao = f.o ?? '';
+  for (const v of D.volDia ?? []) {
+    if (v.canal !== canal || v.d < f.ini || v.d > f.fim) continue;
+    if (f.s && String(v.s) !== f.s) continue;
+    if (orgao && orgaoDe(v.s) !== orgao) continue;
+    out.set(v.d, (out.get(v.d) ?? 0) + v.n);
+  }
+  return out;
+}
+
 // ---------- agregações ----------
 const novoCls = () => ({ p: 0, u: 0, d: 0 });
 export function resumo(rows) {
@@ -168,8 +182,9 @@ export function distribuicaoNotas(rows) {
   return out;
 }
 
-export function diario(rows) {
+export function diario(rows, atend = new Map()) {
   const m = new Map();
+  for (const d of atend.keys()) m.set(d, { d, n: 0, sA: 0, nA: 0, sB: 0, nB: 0, A: novoCls(), B: novoCls(), com: 0 });
   for (const r of rows) {
     let o = m.get(r.d);
     if (!o) m.set(r.d, (o = { d: r.d, n: 0, sA: 0, nA: 0, sB: 0, nB: 0, A: novoCls(), B: novoCls(), com: 0 }));
@@ -190,7 +205,8 @@ export function diario(rows) {
     .sort((a, b) => a.d.localeCompare(b.d))
     .map((o) => {
       const g = calcNps({ p: o.A.p + o.B.p, u: o.A.u + o.B.u, d: o.A.d + o.B.d });
-      return { d: o.d, n: o.n, mediaA: o.nA ? o.sA / o.nA : null, mediaB: o.nB ? o.sB / o.nB : null, p: g.p, u: g.u, dt: g.d, nps: g.nps, com: o.com };
+      const at = atend.get(o.d) ?? null;
+      return { d: o.d, at, taxa: at ? (o.n / at) * 100 : null, n: o.n, mediaA: o.nA ? o.sA / o.nA : null, mediaB: o.nB ? o.sB / o.nB : null, p: g.p, u: g.u, dt: g.d, nps: g.nps, com: o.com };
     });
 }
 

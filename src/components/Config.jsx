@@ -123,7 +123,7 @@ function Importar({ recarregar }) {
     };
     try {
       setMsg('Gravando cadastros, períodos e volumes…');
-      const base = { unidades: p.unidades, servicos: p.servicos, criterios: p.criterios, periodos: p.periodos, volumes: p.volumes, portal: p.portal, avaliacoes: [], registrar: false };
+      const base = { unidades: p.unidades, servicos: p.servicos, criterios: p.criterios, periodos: p.periodos, volumes: p.volumes, volumes_dia: p.volumes_dia, portal: p.portal, avaliacoes: [], registrar: false };
       acumula((await chamar('importar', { payload: base })).resultado);
       const TAM = 1500;
       for (let i = 0; i < p.avaliacoes.length; i += TAM) {
