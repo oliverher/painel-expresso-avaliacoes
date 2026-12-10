@@ -219,7 +219,7 @@ export async function processar(arquivos, ctx, progresso = () => {}) {
             portal.push({ mes, hora: Number(r[0]), dia: d, qtd: q });
           });
         }
-        volumes.push({ canal: 'portal', mes, unidade: null, servico: null, quantidade: total, extra: {} });
+        volumes.push({ canal: 'portal', mes, ini: per.ini, fim: per.fim, unidade: null, servico: null, quantidade: total, extra: {} });
         aviso(`✓ ${a.nome} → Portal Web ${mes}: ${total.toLocaleString('pt-BR')} acessos`);
       } else if (canalBase === 'digitais') {
         const cab = L[0].map((c) => sem(c));
@@ -235,7 +235,7 @@ export async function processar(arquivos, ctx, progresso = () => {}) {
           for (const c of ['app', 'web', 'whatsapp']) {
             const v = num(r[col[c]]);
             if (v == null) continue;
-            volumes.push({ canal: c, mes, unidade: null, servico: k, quantidade: v, extra: {} });
+            volumes.push({ canal: c, mes, ini: per.ini, fim: per.fim, unidade: null, servico: k, quantidade: v, extra: {} });
             n++;
           }
         }
@@ -249,7 +249,7 @@ export async function processar(arquivos, ctx, progresso = () => {}) {
           if (!r[0] || /^total/i.test(String(r[0]))) break;
           const u = unidade(canalBase, limpa(r[0]));
           volumes.push({
-            canal: canalBase, mes, unidade: u, servico: null, quantidade: num(r[2]) ?? 0,
+            canal: canalBase, mes, ini: per.ini, fim: per.fim, unidade: u, servico: null, quantidade: num(r[2]) ?? 0,
             extra: { emitidas: num(r[1]), servicos: num(r[3]), canceladas: num(r[4]), naoCompareceu: num(r[6]) },
           });
           n++;
