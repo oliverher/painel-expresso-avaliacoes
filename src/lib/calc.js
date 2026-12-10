@@ -32,8 +32,10 @@ export const temDados = (canal) => (ROWS[canal]?.length ?? 0) > 0;
 export function intervalo(canal) {
   const ps = D.periodos.filter((p) => p.canal === canal);
   const rows = ROWS[canal] ?? [];
-  const ini = ps.map((p) => p.ini).sort()[0] ?? rows.map((r) => r.d).sort()[0] ?? '';
-  const fim = ps.map((p) => p.fim).sort().slice(-1)[0] ?? rows.map((r) => r.d).sort().slice(-1)[0] ?? '';
+  // o intervalo cobre os períodos de volume e também as datas das avaliações (que podem ser mais antigas que o volume)
+  const datas = rows.map((r) => r.d);
+  const ini = [...ps.map((p) => p.ini), ...datas].sort()[0] ?? '';
+  const fim = [...ps.map((p) => p.fim), ...datas].sort().slice(-1)[0] ?? '';
   const ultimo = rows.reduce((m, r) => (r.d > m ? r.d : m), '');
   return { ini, fim, ultimo: ultimo || fim };
 }
