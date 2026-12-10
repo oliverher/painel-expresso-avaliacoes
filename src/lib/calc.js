@@ -138,6 +138,22 @@ export function atendimentosDia(canal, f) {
   return out;
 }
 
+// atendimentos por dia e por serviço (para os cartões diários): Map dia -> Map serviço -> n
+export function atendimentosDiaServico(canal, f) {
+  const out = new Map();
+  if (!canalPorId(canal)?.servicos) return out;
+  const orgao = f.o ?? '';
+  for (const v of D.volDia ?? []) {
+    if (v.canal !== canal || v.d < f.ini || v.d > f.fim) continue;
+    if (f.s && String(v.s) !== f.s) continue;
+    if (orgao && orgaoDe(v.s) !== orgao) continue;
+    if (!out.has(v.d)) out.set(v.d, new Map());
+    const m = out.get(v.d);
+    m.set(v.s, (m.get(v.s) ?? 0) + v.n);
+  }
+  return out;
+}
+
 // ---------- agregações ----------
 const novoCls = () => ({ p: 0, u: 0, d: 0 });
 export function resumo(rows) {

@@ -16,6 +16,7 @@ const ICONES = {
   table: 'M4 5h16v14H4zM4 10h16M4 15h16M10 5v14',
   download: 'M12 4v11m0 0l-4-4m4 4l4-4M5 20h14',
   filter: 'M4 5h16l-6 7v6l-4 2v-8z',
+  calendar: 'M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4',
   info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8h.01',
   up: 'M12 19V5M6 11l6-6 6 6',
   left: 'M19 12H5M11 6l-6 6 6 6',

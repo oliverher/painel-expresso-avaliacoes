@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { carregarComentarios } from '../lib/store.js';
 import { ResponsiveContainer, ComposedChart, BarChart, Bar, Line, XAxis, YAxis, Tooltip, CartesianGrid, Legend, Cell, PieChart, Pie } from 'recharts';
 import {
-  D, canalPorId, intervalo, opcoes, visaoCanal, diario, atendimentosDia, distribuicaoNotas, criterios, ranking, zona,
+  D, canalPorId, intervalo, opcoes, visaoCanal, diario, atendimentosDia, atendimentosDiaServico, distribuicaoNotas, criterios, ranking, zona,
   fmtData, fmtN, fmt1, fmt2, fmtPct, fmtTaxa, somaDias, nomeMes, nomeUnidade, nomeServico, orgaoDe, temDados, NIVEL, SENT,
 } from '../lib/calc.js';
 import { exportarExcel, exportarHtml, imprimir } from '../lib/export.js';
@@ -24,6 +24,71 @@ const ABAS = [
   ['diario', 'Registros diários'],
   ['comentarios', 'Comentários'],
 ];
+
+const CORES_SERV = ['#00663a', '#0e7c86', '#12408f', '#b7791f', '#7c3aed', '#b42318', '#4d9a6e', '#6f8bc7'];
+const CARTOES_INICIAIS = 18;
+const ddmm = (d) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+
+// cartões diários: um por dia, com o total e o atendimento de cada serviço (só canais com atendimento por serviço)
+function CartoesAtendimento({ canal, aplicado, nome }) {
+  const [todos, setTodos] = useState(false);
+  useEffect(() => setTodos(false), [aplicado.ini, aplicado.fim, aplicado.s, aplicado.o]);
+  const dados = useMemo(() => {
+    const porDia = atendimentosDiaServico(canal, aplicado);
+    const dias = [...porDia.keys()].sort();
+    const total = new Map(); // serviço -> total no período
+    const primeiro = new Map(); // serviço -> primeiro dia com atendimento
+    for (const d of dias) {
+      for (const [s, n] of porDia.get(d)) {
+        total.set(s, (total.get(s) ?? 0) + n);
+        if (n > 0 && !primeiro.has(s)) primeiro.set(s, d);
+      }
+    }
+    const servicos = [...total.keys()].filter((s) => primeiro.has(s)).sort((a, b) => total.get(b) - total.get(a));
+    return { porDia, dias, servicos, primeiro };
+  }, [canal, aplicado]);
+  if (!dados.dias.length) return null;
+  const visiveis = todos ? dados.dias : dados.dias.slice(0, CARTOES_INICIAIS);
+  const mais = dados.dias.length - CARTOES_INICIAIS;
+  return (
+    <Section titulo="Atendimentos diários por serviço" intro={`Distribuição diária dos atendimentos dos serviços do canal ${nome} no período selecionado.`}>
+      <p className="cartoes-periodo"><Icon nome="calendar" tam={16} /> Período exibido: <strong>{fmtData(aplicado.ini)} a {fmtData(aplicado.fim)}</strong></p>
+      <div className="cartoes-dia">
+        {visiveis.map((d) => {
+          const m = dados.porDia.get(d);
+          let soma = 0;
+          for (const n of m.values()) soma += n;
+          return (
+            <article key={d} className="cartao-dia">
+              <header>
+                <h3><Icon nome="calendar" tam={16} /> {ddmm(d)}</h3>
+                <span>Total <strong>{fmtN(soma)}</strong></span>
+              </header>
+              <dl>
+                {dados.servicos.filter((s) => d >= dados.primeiro.get(s) || m.has(s)).map((s) => (
+                  <div key={s}>
+                    <dt title={nomeServico(s)}>
+                      <i style={{ background: CORES_SERV[dados.servicos.indexOf(s) % CORES_SERV.length] }} aria-hidden="true" />
+                      <span>{nomeServico(s)}</span>
+                    </dt>
+                    <dd>{m.has(s) ? fmtN(m.get(s)) : '–'}</dd>
+                  </div>
+                ))}
+              </dl>
+            </article>
+          );
+        })}
+      </div>
+      {mais > 0 && (
+        <div className="cartoes-mais no-export no-print">
+          <button type="button" className="btn-sec" onClick={() => setTodos((v) => !v)}>
+            {todos ? 'Mostrar menos' : `Ver mais ${mais} dias`}
+          </button>
+        </div>
+      )}
+    </Section>
+  );
+}
 
 const ZonaTag = ({ nps }) => {
   const z = zona(nps);
@@ -409,6 +474,7 @@ export default function Canal({ id, aba, filtros, setFiltros }) {
       ) : sub === 'comentarios' ? (
         <Comentarios cfg={cfg} vis={vis} />
       ) : sub === 'diario' ? (
+        <>
         <Section titulo="Registros diários" intro="Uma linha por dia com atendimentos (quando há planilha do dia), avaliações válidas, notas médias, faixas de nota, NPS e comentários. Clique no título da coluna para ordenar.">
           <DataTable
             caption={`Registros diários — ${cfg.nome}`}
@@ -432,6 +498,8 @@ export default function Canal({ id, aba, filtros, setFiltros }) {
             }
           />
         </Section>
+        {temAtend && <CartoesAtendimento canal={id} aplicado={aplicado} nome={cfg.nome} />}
+        </>
       ) : (
         <>
           <Section titulo="Indicadores do período" intro={`Resumo do recorte selecionado, com a regra de cálculo sob cada indicador. ${vis.vol.meses.length || vis.vol.diario ? '' : 'O volume e a taxa só aparecem quando o período cobre um mês completo.'}`} id="kpis">
