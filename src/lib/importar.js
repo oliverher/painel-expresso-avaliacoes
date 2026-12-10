@@ -43,9 +43,19 @@ export function tipoArquivo(nome) {
   if (n.includes('orgao') || n.includes('relatoriodeservicos')) return ['orgaos', null];
   if (n.includes('vaptvupt')) return ['vol', 'vaptvupt'];
   if (n.includes('balcao')) return ['vol', 'balcao'];
-  if (n.includes('canaisdigitais')) return ['vol', 'digitais'];
+  if (n.includes('canaisdigitais')) return ['vol', 'digitais']; // pode ser o bruto: confirmado pelo conteúdo (ID da resposta)
+  if (n.includes('bigdata')) return ['vol', 'digitais']; // contagem de atendimentos por serviço × App/Web/WhatsApp
   if (n.includes('portalweb')) return ['vol', 'portal'];
   return [null, null];
+}
+
+// Período pela data no nome do arquivo (dd.mm.aa): do dia 1º do mês até essa data.
+function periodoNome(nome) {
+  const m = String(nome).match(/(\d{2})\.(\d{2})\.(\d{2,4})/);
+  if (!m) return null;
+  const ano = m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]);
+  if (Number(m[2]) < 1 || Number(m[2]) > 12) return null;
+  return { ini: iso(ano, m[2], 1), fim: iso(ano, m[2], m[1]) };
 }
 
 function periodoRelatorio(linhas) {
@@ -164,7 +174,7 @@ export async function processar(arquivos, ctx, progresso = () => {}) {
     .sort((a, b) => ({ orgaos: 0, vol: 1, bruto: 2 }[a.t[0]] ?? 9) - ({ orgaos: 0, vol: 1, bruto: 2 }[b.t[0]] ?? 9));
 
   for (const a of lista) {
-    const [tipo, canalBase] = a.t;
+    let [tipo, canalBase] = a.t;
     if (!tipo) {
       ignorados.push(a.nome);
       aviso(`! Arquivo ignorado (não reconhecido pelo nome): ${a.nome}`);
@@ -173,6 +183,9 @@ export async function processar(arquivos, ctx, progresso = () => {}) {
     progresso(`Lendo ${a.nome}…`);
     await new Promise((r) => setTimeout(r, 0));
     const wb = XLSX.read(a.dados, { type: a.dados instanceof ArrayBuffer || ArrayBuffer.isView(a.dados) ? 'array' : 'buffer' });
+
+    // "Canais Digitais - dd.mm.aa - Completo/Parcial.xlsx" é o bruto de avaliações (sem "Bruto" no nome)
+    if (tipo === 'vol' && canalBase === 'digitais' && String(aba(wb)?.[0]?.[0] ?? '').trim() === 'ID da resposta') tipo = 'bruto';
 
     if (tipo === 'orgaos') {
       const L = aba(wb, /relat.rio de servi/i) ?? aba(wb);
@@ -189,7 +202,7 @@ export async function processar(arquivos, ctx, progresso = () => {}) {
 
     if (tipo === 'vol') {
       const L = aba(wb);
-      const per = periodoRelatorio(L);
+      const per = periodoRelatorio(L) ?? (canalBase === 'digitais' ? periodoNome(a.nome) : null);
       if (!per) {
         aviso(`! ${a.nome}: período não identificado — arquivo não importado`);
         continue;
@@ -356,15 +369,20 @@ export async function processar(arquivos, ctx, progresso = () => {}) {
   const semOrgao = [...servicos.values()].filter((s) => !s.orgao).length;
   if (semOrgao) aviso(`⚠ ${semOrgao} serviços ainda sem órgão (envie a planilha "relatório de Serviços" para completar)`);
 
+  // Filtro opcional por canal (ex.: ctx.canais = ['whatsapp'] grava só o WhatsApp)
+  const so = ctx.canais?.length ? new Set(ctx.canais) : null;
+  const ok = (x) => !so || so.has(x.canal);
+  if (so) aviso(`ℹ Importando somente: ${[...so].join(', ')}`);
+
   return {
     payload: {
-      unidades: novasUnidades,
+      unidades: novasUnidades.filter(ok),
       servicos: [...servicos.values()].map((s) => ({ nome: s.nome, chave: s.chave, orgao: s.orgao, ids: [...s.ids] })),
-      criterios: [...criterios.values()],
-      periodos: [...periodos.values()],
-      volumes,
-      portal,
-      avaliacoes,
+      criterios: [...criterios.values()].filter(ok),
+      periodos: [...periodos.values()].filter(ok),
+      volumes: volumes.filter(ok),
+      portal: !so || so.has('portal') ? portal : [],
+      avaliacoes: avaliacoes.filter(ok),
     },
     log,
     resumo,
