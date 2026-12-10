@@ -82,6 +82,7 @@ function Importar({ recarregar }) {
   const [tratado, setTratado] = useState(null);
   const [resultado, setResultado] = useState(null);
   const [erro, setErro] = useState('');
+  const [canal, setCanal] = useState(''); // '' = todos os canais das planilhas
 
   async function escolher(e) {
     setTratado(null);
@@ -100,7 +101,7 @@ function Importar({ recarregar }) {
       if (!dicionario.positivos.length) throw new Error('Dicionário de sentimento vazio ou indisponível.');
       const dados = [];
       for (const f of arquivos) dados.push({ nome: f.name, dados: await f.arrayBuffer() });
-      const out = await processar(dados, { unidades: D.unidades, dicionario }, setMsg);
+      const out = await processar(dados, { unidades: D.unidades, dicionario, canais: canal ? [canal] : undefined }, setMsg);
       out.invalidos = invalidos;
       setTratado(out);
     } catch (e) {
@@ -153,6 +154,18 @@ function Importar({ recarregar }) {
         <label>
           Planilhas (.xlsx)
           <input type="file" accept=".xlsx" multiple onChange={escolher} disabled={!!fase} />
+        </label>
+        <label>
+          Gravar somente o canal
+          <select value={canal} onChange={(e) => { setCanal(e.target.value); setTratado(null); setResultado(null); }} disabled={!!fase}>
+            <option value="">Todos os canais das planilhas</option>
+            <option value="whatsapp">Somente WhatsApp</option>
+            <option value="app">Somente App</option>
+            <option value="web">Somente Web (logado)</option>
+            <option value="vaptvupt">Somente Vapt Vupt</option>
+            <option value="balcao">Somente Balcão</option>
+            <option value="portal">Somente Portal Web</option>
+          </select>
         </label>
         {arquivos.length > 0 && (
           <ul className="cfg-lista">
